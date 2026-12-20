@@ -83,6 +83,15 @@ if(MSVC)
     target_link_options(skadi PRIVATE /STACK:33554432)
 elseif(MINGW)
     target_link_options(skadi PRIVATE -Wl,--stack,33554432 -static -static-libgcc -static-libstdc++)
+else()
+    # Linux and other ELF systems. musl (Alpine, and the static ARM program for Android) gives a new thread only 128 kB of
+    # stack, too little for the search, which runs in its own thread. This asks for 32 MB per thread, as on Windows.
+    # glibc does not need it (its threads get 8 MB) and ignores it.
+    include(CheckLinkerFlag)
+    check_linker_flag(CXX "-Wl,-z,stack-size=33554432" SKADI_HAS_STACK_SIZE)
+    if(SKADI_HAS_STACK_SIZE)
+        target_link_options(skadi PRIVATE -Wl,-z,stack-size=33554432)
+    endif()
 endif()
 
 # ----- Tests: ctest -----
@@ -94,6 +103,8 @@ if(BUILD_TESTING)
         target_link_options(skadi_tests PRIVATE -Wl,--stack,33554432 -static -static-libgcc -static-libstdc++)
     elseif(MSVC)
         target_link_options(skadi_tests PRIVATE /STACK:33554432)
+    elseif(SKADI_HAS_STACK_SIZE)
+        target_link_options(skadi_tests PRIVATE -Wl,-z,stack-size=33554432)
     endif()
     foreach(group board draws see network hash time tables search)
         add_test(NAME ${group} COMMAND skadi_tests ${group})
