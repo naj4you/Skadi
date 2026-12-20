@@ -403,7 +403,7 @@ void UciInterface::loop() {
         const std::string& command = tokens[0];
         if (command == "uci") {
             write("id name Skadi " SKADI_VERSION);
-            write("id author Jan Nyström");
+            write("id author Jan Nystrom");
             write("option name Move Overhead type spin default 100 min 0 max 1000");
             write("option name Hash type spin default 128 min 1 max 32768");
             write("option name Threads type spin default 1 min 1 max 256");

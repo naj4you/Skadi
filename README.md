@@ -47,15 +47,19 @@ Outside UCI there are a few commands for testing: `bench`, `eval`, `d` and `go p
 
 ## Download
 
-Ready-made programs are under **Releases** on this page. There are two of each:
+Ready-made programs are under **Releases** on this page:
 
 | File | For |
 |---|---|
-| `Skadi_1.0.0_x64.exe` (Windows), `Skadi_1.0.0_linux_x64` (Linux) | every 64-bit PC since about 2009 |
-| `Skadi_1.0.0_x64_avx2.exe` (Windows), `Skadi_1.0.0_linux_x64_avx2` (Linux) | processors with AVX2, about 2013 and later; about 4 % faster |
+| `Skadi_1.0.1_x64.exe` (Windows), `Skadi_1.0.1_linux_x64` (Linux) | every 64-bit PC since about 2009 |
+| `Skadi_1.0.1_x64_avx2.exe` (Windows), `Skadi_1.0.1_linux_x64_avx2` (Linux) | processors with AVX2, about 2013 and later; about 4 % faster |
+| `Skadi_1.0.1_linux_arm64` | 64-bit ARM: Android phones and tablets, Raspberry Pi 3 and later, ARM servers |
 
-Both play exactly the same moves. If you are not sure, take the first one. On Linux, make the file executable with
-`chmod +x` before you start it.
+All of them play exactly the same moves. On a PC, if you are not sure, take the first one. On Linux, make the file
+executable with `chmod +x` before you start it.
+
+The ARM program is linked statically (musl), so it needs nothing else on the device. On Android it can be added as an
+engine in chess apps that accept UCI engine files.
 
 ## Building
 
@@ -70,7 +74,8 @@ You need CMake 3.20 or newer and a C++20 compiler.
     cmake --build build
     ctest --test-dir build
 
-The program runs on every 64-bit PC since about 2009, and uses AVX2 when the processor has it.
+The program runs on every 64-bit PC since about 2009, and uses AVX2 when the processor has it. The same commands build it on
+64-bit ARM, where it uses NEON.
 
 `bench 12` should report **572334** nodes. This number is for the C++ library of GCC, which MSYS2 also uses. With another library the
 order of equal root moves can differ, and then the number differs too.

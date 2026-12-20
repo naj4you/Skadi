@@ -51,7 +51,7 @@ def go(position, command, seconds=60):
 
 send("uci")
 hello = until("uciok")
-check(any(x.startswith("id name Skadi ") for x in hello) and "id author Jan Nyström" in hello, "name and author")
+check(any(x.startswith("id name Skadi ") for x in hello) and "id author Jan Nystrom" in hello, "name and author")
 options = [x.split(" name ")[1].split(" type ")[0] for x in hello if x.startswith("option")]
 check(options == ["Move Overhead", "Hash", "Threads", "MultiPV", "Ponder", "Clear Hash"], "options")
 ready()

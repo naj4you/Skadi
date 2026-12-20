@@ -11,6 +11,8 @@
 
 #if defined(__SSSE3__)
 #include <tmmintrin.h>
+#elif defined(__ARM_NEON) && defined(__aarch64__)
+#include <arm_neon.h>   // 64-bit ARM (phones, Raspberry Pi, Apple): NEON is always there
 #endif
 // AVX2 code is compiled into every x86-64 build and chosen when the program starts.
 #if defined(__SSSE3__) && (defined(__x86_64__) || defined(__i386__)) && (defined(__GNUC__) || defined(__clang__))
@@ -200,10 +202,21 @@ const Accumulator& current_accumulator(const Position& p) {
 // ----- The other layers -----
 // With a = clamp(sum, 0, 255), the first layer's outputs are u = a * a / 512, one byte each (0 .. 127).
 void activate(const Half& in, std::uint8_t* out) {
+#if defined(__ARM_NEON) && defined(__aarch64__)
+    // a * a is at most 65025, which fits in an unsigned 16-bit number, so the result is the same as below.
+    const int16x8_t zero = vdupq_n_s16(0), top = vdupq_n_s16(QA);
+    for (int i = 0; i < H; i += 16) {
+        const uint16x8_t a0 = vreinterpretq_u16_s16(vminq_s16(vmaxq_s16(vld1q_s16(in.data() + i), zero), top));
+        const uint16x8_t a1 = vreinterpretq_u16_s16(vminq_s16(vmaxq_s16(vld1q_s16(in.data() + i + 8), zero), top));
+        vst1q_u8(out + i, vcombine_u8(vmovn_u16(vshrq_n_u16(vmulq_u16(a0, a0), 9)),
+                                      vmovn_u16(vshrq_n_u16(vmulq_u16(a1, a1), 9))));
+    }
+#else
     for (int i = 0; i < H; ++i) {
         const int a = std::clamp<int>(in[static_cast<std::size_t>(i)], 0, QA);
         out[i] = static_cast<std::uint8_t>((a * a) >> 9);
     }
+#endif
 }
 
 // Four rows of the second layer at once: out[r] = sum of u[i] * w[r][i]. Exact integer sums.
@@ -223,6 +236,19 @@ void dot_four_rows(const std::uint8_t* u, const std::int8_t* w, std::int32_t* ou
         v = _mm_add_epi32(v, _mm_shuffle_epi32(v, 0xB1));
         out[r] = _mm_cvtsi128_si32(v);
     }
+#elif defined(__ARM_NEON) && defined(__aarch64__)
+    // u is at most 127, so it can be read as a signed byte; each product fits in 16 bits, and the sums are exact
+    // in 32 bits, so the order does not matter and the result is the same as below.
+    int32x4_t sum[4] = {vdupq_n_s32(0), vdupq_n_s32(0), vdupq_n_s32(0), vdupq_n_s32(0)};
+    for (int i = 0; i < 2 * H; i += 16) {
+        const int8x16_t a = vreinterpretq_s8_u8(vld1q_u8(u + i));
+        for (int r = 0; r < 4; ++r) {
+            const int8x16_t b = vld1q_s8(w + r * 2 * H + i);
+            sum[r] = vpadalq_s16(sum[r], vmull_s8(vget_low_s8(a), vget_low_s8(b)));
+            sum[r] = vpadalq_s16(sum[r], vmull_s8(vget_high_s8(a), vget_high_s8(b)));
+        }
+    }
+    for (int r = 0; r < 4; ++r) out[r] = vaddvq_s32(sum[r]);
 #else
     for (int r = 0; r < 4; ++r) {
         out[r] = 0;
