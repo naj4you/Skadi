@@ -114,4 +114,36 @@ else:
     check(nodes == BENCH_DEPTH_12, f"bench {nodes}")
 send("quit")
 check(engine.wait(5) == 0, "quit")
+
+# A new engine answers "isready" at once, while the endgame tables are built in the background. With few men left "go" waits
+# for them, so bishop and knight against king is known from the first move. "quit" works while they are built.
+waits = []
+for _ in range(5):
+    e = subprocess.Popen([sys.argv[1]], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
+    e.stdin.write("uci\n")
+    e.stdin.flush()
+    while e.stdout.readline().strip() != "uciok":
+        pass
+    started = time.time()
+    e.stdin.write("isready\n")
+    e.stdin.flush()
+    while e.stdout.readline().strip() != "readyok":
+        pass
+    waits.append(time.time() - started)
+    e.stdin.write("quit\n")
+    e.stdin.flush()
+    check(e.wait(10) == 0, "quit while the tables are built")
+check(min(waits) < 0.2, f"ready at once: {min(waits) * 1000:.0f} ms")
+e = subprocess.Popen([sys.argv[1]], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
+e.stdin.write("position fen 8/8/8/4k3/8/8/3BN3/4K3 w - - 0 1\ngo depth 8\n")
+e.stdin.flush()
+score = 0
+for line in e.stdout:
+    if " score cp " in line:
+        score = int(line.split(" score cp ")[1].split()[0])
+    if line.startswith("bestmove"):
+        break
+e.stdin.write("quit\n")
+e.stdin.flush()
+check(score > 19000 and e.wait(10) == 0, f"bishop and knight win from the first move: {score}")
 sys.exit(1 if failures else 0)

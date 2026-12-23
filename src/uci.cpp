@@ -4,6 +4,7 @@
 #include "skadi/time_management.hpp"
 
 #include <algorithm>
+#include <bit>
 #include <cctype>
 #include <chrono>
 #include <cstdlib>
@@ -12,6 +13,8 @@
 
 namespace skadi {
 namespace {
+constexpr int WAIT_FOR_TABLES_MEN = 8;
+
 std::vector<std::string> words(const std::string& text) {
     std::vector<std::string> result;
     std::istringstream input(text);
@@ -265,6 +268,8 @@ void UciInterface::handle_go(const std::string& line) {
         write("bestmove 0000");
         return;
     }
+    // Only a position with few men can need the bishop and knight table in the first seconds after the start.
+    if (std::popcount(position_.all_occupied()) <= WAIT_FOR_TABLES_MEN) elton_endgame_wait_ready();
     bool infinite = false, ponder = false;
     const SearchLimits limits = parse_limits(line, infinite, ponder);
     stop_requested_.store(false, std::memory_order_relaxed);
@@ -375,6 +380,7 @@ void UciInterface::run_bench(int depth) {
         "r1b2rk1/2q1bppp/p2p1n2/np2p3/3PP3/5N1P/PPBN1PP1/R1BQR1K1 w - - 1 13",
         "3r1rk1/p4ppp/1qp5/4P3/1p6/1P1Q1N2/P4PPP/3RR1K1 w - - 0 21",
     };
+    elton_endgame_wait_ready();   // the same tables, and so the same node count, every time
     Search bench(16);
     std::uint64_t total = 0;
     const auto started = std::chrono::steady_clock::now();
@@ -412,8 +418,7 @@ void UciInterface::loop() {
             write("option name Clear Hash type button");
             write("uciok");
         } else if (command == "isready") {
-            elton_endgame_wait_ready();
-            write("readyok");
+            write("readyok");   // the endgame tables may still be under construction, see handle_go
         } else if (command == "ucinewgame") {
             new_game();
         } else if (command == "position") {

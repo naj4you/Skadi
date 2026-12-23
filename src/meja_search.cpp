@@ -547,7 +547,8 @@ bool Search::elton_fifty_unfade(const Position& p, int value, int& out) const {
 // ---------------------------------------------------------------------------
 namespace {
 const elton::egtb::Tablebase& small_tables() {
-    static elton::egtb::Tablebase tables;
+    // Never freed, since the builder may still run when the process exits.
+    static elton::egtb::Tablebase& tables = *new elton::egtb::Tablebase;
     static std::once_flag once;
     std::call_once(once, [] {
         for (const char* m : {"KQvK", "KRvK", "KBvK", "KNvK", "KPvK"}) tables.generate(m);
@@ -555,8 +556,10 @@ const elton::egtb::Tablebase& small_tables() {
     return tables;
 }
 
-// The bishop and knight table takes about 1.5 seconds and is built in a background thread. Until it is ready the evaluation
-// is used. The table is never freed, since the builder may still run when the process exits.
+// All tables are built in a background thread, the small ones first (about 0.1 seconds). A search that needs a small table
+// earlier waits for it. The bishop and knight table takes about 1.5 seconds; until it is ready the evaluation is used, and
+// "go" waits for it only when few men are left. The table is never freed, since the builder may still run when the process
+// exits.
 std::atomic<const elton::egtb::Tablebase*> g_kbn_table{nullptr};
 std::once_flag g_kbn_once;
 std::mutex g_kbn_mutex;
@@ -565,6 +568,7 @@ std::condition_variable g_kbn_ready;
 void start_kbn_table() {
     std::call_once(g_kbn_once, [] {
         std::thread([] {
+            (void)small_tables();
             auto* table = new elton::egtb::Tablebase;
             table->generate("KBNvK");
             {
@@ -631,10 +635,7 @@ bool captures_into_knowledge(const Position& p, Move m) {
 }
 } // namespace
 
-void elton_endgame_warmup() {
-    (void)small_tables();
-    start_kbn_table();
-}
+void elton_endgame_warmup() { start_kbn_table(); }
 
 void elton_endgame_wait_ready() {
     start_kbn_table();
