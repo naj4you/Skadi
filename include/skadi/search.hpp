@@ -58,8 +58,8 @@ bool score_is_proven(int score_cp);
 // finished iteration, and never when the main thread has proven its score: a helper one ply ahead may not have seen the mate.
 const SearchResult& choose_smp_result(const SearchResult& main_result, const std::vector<SearchResult>& helper_results);
 
-// Builds the endgame tables at engine start instead of in the middle of a game. The four-man table is built in the
-// background; elton_endgame_wait_ready (called by "isready") waits for it.
+// Builds the endgame tables at engine start instead of in the middle of a game, in the background, so that the engine can
+// start thinking at once. elton_endgame_wait_ready waits until they are ready ("bench", and "go" with few men left).
 void elton_endgame_warmup();
 void elton_endgame_wait_ready();
 

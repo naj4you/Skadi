@@ -41,7 +41,8 @@ with the help of ChatGPT (OpenAI). I set the direction, make the decisions and r
 | Ponder | false | the interface may let the engine think on the opponent's time |
 | Clear Hash | | empties the hash table |
 
-When it starts, Skadi computes its endgame tables in memory. That takes one to two seconds.
+When it starts, Skadi computes its endgame tables in memory. That takes one to two seconds, but it
+happens in the background, so Skadi can start thinking at once.
 
 Outside UCI there are a few commands for testing: `bench`, `eval`, `d` and `go perft N`.
 
@@ -51,9 +52,9 @@ Ready-made programs are under **Releases** on this page:
 
 | File | For |
 |---|---|
-| `Skadi_1.0.1_x64.exe` (Windows), `Skadi_1.0.1_linux_x64` (Linux) | every 64-bit PC since about 2009 |
-| `Skadi_1.0.1_x64_avx2.exe` (Windows), `Skadi_1.0.1_linux_x64_avx2` (Linux) | processors with AVX2, about 2013 and later; about 4 % faster |
-| `Skadi_1.0.1_linux_arm64` | 64-bit ARM: Android phones and tablets, Raspberry Pi 3 and later, ARM servers |
+| `Skadi_1.0.2_x64.exe` (Windows), `Skadi_1.0.2_linux_x64` (Linux) | every 64-bit PC since about 2009 |
+| `Skadi_1.0.2_x64_avx2.exe` (Windows), `Skadi_1.0.2_linux_x64_avx2` (Linux) | processors with AVX2, about 2013 and later; about 4 % faster |
+| `Skadi_1.0.2_linux_arm64` | 64-bit ARM: Android phones and tablets, Raspberry Pi 3 and later, ARM servers |
 
 All of them play exactly the same moves. On a PC, if you are not sure, take the first one. On Linux, make the file
 executable with `chmod +x` before you start it.
