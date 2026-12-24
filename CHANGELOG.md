@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.0
+
+- Skadi loses less often to an attack on its king. Late in the move list it used to skip all quiet moves. Now it still looks at
+  those that give check or go to a square next to the enemy king (Meja King Hunt). Against itself, without this change, Skadi
+  scored +15 Elo (between 0 and +30) in 1,000 games, and it had half as many sudden collapses.
+- The last layers of the network are computed eight numbers at a time with AVX2. The numbers are exactly the same as before. Skadi
+  became about 20 % faster on the PCs where I measured it.
+
+Skadi now plays differently: `bench 12` is 651956.
+
 ## 1.0.2
 
 - Skadi can start thinking at once. It used to build its endgame tables before it answered `isready`, which took a second or

@@ -205,6 +205,8 @@ public:
             case GEN_QUIETS:
                 if (skip_quiets && !qsearch_) { stage_ = BAD_CAPTURES; break; }
                 p_.pseudo_legal_moves(list_, MoveKind::QUIET);
+                index_ = 0;
+                if (king_hunt_) keep_king_hunt();
                 for (int i = 0; i < list_.count; ++i) scores_[i] = s_.quiet_score(p_, list_.moves[i], ply_);
                 index_ = 0;
                 stage_ = TRY_QUIETS;
@@ -234,6 +236,13 @@ public:
             }
         }
     }
+    // Meja King Hunt: from now on only quiet moves that give check or go to a square next to the enemy king (and the killer
+    // moves, which the search tests itself).
+    void only_king_hunt() {
+        if (king_hunt_) return;
+        king_hunt_ = true;
+        if (stage_ == TRY_QUIETS) keep_king_hunt();
+    }
     // True when the move just returned is a losing capture.
     bool in_bad_captures() const { return stage_ == BAD_CAPTURES || stage_ == DONE; }
 
@@ -249,6 +258,27 @@ private:
         }
         return score;
     }
+    // Removes the other moves from the rest of the list. delivers_check is slow, so it is only asked when the move goes to a
+    // square from which the piece can give check, or leaves a line to the king (a discovered check).
+    void keep_king_hunt() {
+        const Color own = p_.side_to_move(), rival = own == WHITE ? BLACK : WHITE;
+        const int king = p_.king_square(rival);
+        const Bitboard around = bb::king_attacks(king), diagonal = bb::bishop_attacks(king, p_.all_occupied()),
+                       straight = bb::rook_attacks(king, p_.all_occupied());
+        const Bitboard from[7] = {0, bb::pawn_attacks(rival, king), bb::knight_attacks(king), diagonal, straight,
+                                  diagonal | straight, 0};
+        int kept = index_;
+        for (int i = index_; i < list_.count; ++i) {
+            const Move m = list_.moves[i];
+            const Bitboard to = 1ULL << m.to;
+            const int piece = std::abs(p_.piece_at(m.from));
+            const bool may_check = (from[piece] & to) || ((diagonal | straight) & (1ULL << m.from)) || (m.flags & CASTLE);
+            if (!(around & to) && !(may_check && p_.delivers_check(m))) continue;
+            list_.moves[kept] = m;
+            scores_[kept++] = scores_[i];
+        }
+        list_.count = kept;
+    }
     Move take_highest() {
         int best = index_;
         for (int i = index_ + 1; i < list_.count; ++i)
@@ -262,6 +292,7 @@ private:
     int ply_;
     bool qsearch_;
     bool in_check_;
+    bool king_hunt_ = false;
     Stage stage_ = TT;
     Move tt_{};
     std::array<Move, 2> killers_{};
@@ -1036,8 +1067,11 @@ int Search::meja_node(Position& p, int alpha, int beta, int depth, int ply, bool
                     const int base = MLMP_BASE[rising ? 1 : 0][depth] * param::mlmp_scale / 100;
                     const int limit = std::max(1, base * param::mlmp_k / (param::mlmp_k + std::max(0, behind)));
                     if (quiet_seen > limit) {
-                        skip_quiets = true;
-                        continue;
+                        // Meja King Hunt: moves against the enemy king are still searched.
+                        picker.only_king_hunt();
+                        const bool at_king =
+                            (bb::king_attacks(p.king_square(own == WHITE ? BLACK : WHITE)) & (1ULL << m.to)) != 0;
+                        if (!delivers_check && !at_king) continue;
                     }
                 }
                 // Futility.

@@ -52,9 +52,9 @@ Ready-made programs are under **Releases** on this page:
 
 | File | For |
 |---|---|
-| `Skadi_1.0.2_x64.exe` (Windows), `Skadi_1.0.2_linux_x64` (Linux) | every 64-bit PC since about 2009 |
-| `Skadi_1.0.2_x64_avx2.exe` (Windows), `Skadi_1.0.2_linux_x64_avx2` (Linux) | processors with AVX2, about 2013 and later; about 4 % faster |
-| `Skadi_1.0.2_linux_arm64` | 64-bit ARM: Android phones and tablets, Raspberry Pi 3 and later, ARM servers |
+| `Skadi_1.1.0_x64.exe` (Windows), `Skadi_1.1.0_linux_x64` (Linux) | every 64-bit PC since about 2009 |
+| `Skadi_1.1.0_x64_avx2.exe` (Windows), `Skadi_1.1.0_linux_x64_avx2` (Linux) | processors with AVX2, about 2013 and later; a little faster |
+| `Skadi_1.1.0_linux_arm64` | 64-bit ARM: Android phones and tablets, Raspberry Pi 3 and later, ARM servers |
 
 All of them play exactly the same moves. On a PC, if you are not sure, take the first one. On Linux, make the file
 executable with `chmod +x` before you start it.
@@ -78,7 +78,7 @@ You need CMake 3.20 or newer and a C++20 compiler.
 The program runs on every 64-bit PC since about 2009, and uses AVX2 when the processor has it. The same commands build it on
 64-bit ARM, where it uses NEON.
 
-`bench 12` should report **572334** nodes. This number is for the C++ library of GCC, which MSYS2 also uses. With another library the
+`bench 12` should report **651956** nodes. This number is for the C++ library of GCC, which MSYS2 also uses. With another library the
 order of equal root moves can differ, and then the number differs too.
 
 ## Credits

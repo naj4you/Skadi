@@ -147,8 +147,8 @@ its ideas come from others, and I credit them here.
 | Random numbers for the hash keys and the magic bitboards | SplitMix64 (Steele, Lea and Flood; Vigna) and xorshift64* (Vigna) |
 | Alpha-beta, PVS, null move, late move reductions, quiescence search, transposition table, magic bitboards, Lazy SMP | well-known techniques, implemented in my own form |
 
-Skadi's own ideas include Context History (move ordering from learned cut probabilities), Margin LMP, Kalman
-aspiration windows, margins in learned error units, Clock Ratio and spend-plan time management, Fifty Fade, the reuse
+Skadi's own ideas include Context History (move ordering from learned cut probabilities), Margin LMP, Meja
+King Hunt, Kalman aspiration windows, margins in learned error units, Clock Ratio and spend-plan time management, Fifty Fade, the reuse
 of helper threads between moves, and self-generated endgame tables computed at startup (including an exact KBNvK
 table).
 
@@ -209,6 +209,10 @@ has done this since its first lab versions (0.0.0.3). Stockfish 19 makes the sam
 **Pruning by the reduced depth.** When Skadi decides whether to skip a quiet move, it uses the depth that remains
 after the late move reduction. This idea comes from Stockfish, which had it in version 5, and it is common today. The
 reduction and the margins, which are counted in learned error units, are my own.
+
+**Quiet moves against the king.** Margin LMP skips the late quiet moves, but not those that give check or go to a square
+next to the enemy king (Meja King Hunt, since 1.1.0). Sparing moves that give check is common in chess engines. The squares
+next to the king, and the way the move picker sorts out the other moves, are my own.
 
 **No hash move, one ply less.** A position without a hash move is searched one ply shallower (internal iterative
 reduction). The idea is widely used. Skadi does it from depth 4 and Stockfish 19 from depth 6.

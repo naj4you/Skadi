@@ -287,6 +287,26 @@ __attribute__((target("avx2"))) void dot_four_rows_avx2(const std::uint8_t* u, c
         out[r] = _mm_cvtsi128_si32(v);
     }
 }
+// The same float operations in the same order as the plain loops in output(), eight neurons at a time. No fused
+// multiply-add, and the last sum is added one term at a time, so the number is the same to the last bit.
+__attribute__((target("avx2"))) float small_layers_avx2(const float* x, const float* w2, const float* b2, const float* w3,
+                                                       float b3) {
+    __m256 y[4];
+    for (int k = 0; k < 4; ++k) y[k] = _mm256_loadu_ps(b2 + 8 * k);
+    for (int j = 0; j < L1; ++j) {
+        const __m256 h = _mm256_set1_ps(x[j] * x[j]);
+        for (int k = 0; k < 4; ++k) y[k] = _mm256_add_ps(y[k], _mm256_mul_ps(_mm256_loadu_ps(w2 + j * L2 + 8 * k), h));
+    }
+    const __m256 zero = _mm256_setzero_ps(), one = _mm256_set1_ps(1.0f);
+    alignas(32) float term[L2];
+    for (int k = 0; k < 4; ++k) {
+        const __m256 v = _mm256_min_ps(_mm256_max_ps(y[k], zero), one);
+        _mm256_store_ps(term + 8 * k, _mm256_mul_ps(_mm256_loadu_ps(w3 + 8 * k), _mm256_mul_ps(v, v)));
+    }
+    float out = b3;
+    for (int k = 0; k < L2; ++k) out += term[k];
+    return out;
+}
 #endif
 
 // The small layers are computed in float, always in the same order, so every build gives the same number.
@@ -309,6 +329,15 @@ int output(const Half& own, const Half& rival, int bucket) {
         for (std::size_t j = 0; j < L1; j += 4) dot_four_rows(u.data(), rows + j * 2 * H, &sum[j]);
     }
     constexpr float unit = 512.0f / (255.0f * 255.0f * static_cast<float>(QB));
+#if defined(SKADI_AVX2)
+    if (g_avx2) {
+        std::array<float, L1> x;
+        for (std::size_t j = 0; j < L1; ++j)
+            x[j] = std::clamp(static_cast<float>(sum[j]) * unit + net.b1[b * L1 + j], 0.0f, 1.0f);
+        return static_cast<int>(small_layers_avx2(x.data(), &net.w2[b * L1 * L2], &net.b2[b * L2], &net.w3[b * L2], net.b3[b]) *
+                                static_cast<float>(OUTPUT_SCALE));
+    }
+#endif
     alignas(64) std::array<float, L2> y;
     for (std::size_t k = 0; k < L2; ++k) y[k] = net.b2[b * L2 + k];
     for (std::size_t j = 0; j < L1; ++j) {
