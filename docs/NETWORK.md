@@ -24,9 +24,9 @@ A network needs a first teacher. This is the whole chain, including the steps th
 | 1 | 139 million | the first network | the second network |
 | **2** | 138 million | the second network | later networks **and Skadi's** |
 | **3** | 279 million | networks | later networks **and Skadi's** |
-| **4** | 324 million | networks | later networks **and Skadi's** |
-| **5** | about 60 million | networks | later networks **and Skadi's** |
-| **6** | about 76 million | networks | **Skadi's** |
+| **4** | 332 million | networks | later networks **and Skadi's** |
+| **5** | 57 million | networks | later networks **and Skadi's** |
+| **6** | 82 million | networks | **Skadi's** |
 
 The list of terms in the classical evaluation was modelled on Stockfish 11, and some formulas were close to it. It is not part of Skadi.
 

@@ -16,6 +16,7 @@ so that no part of the engine borrows a name from another engine. In the code yo
 | Name | What it is |
 |---|---|
 | Meja | the search itself (`meja_search.cpp`) and the move picker |
+| Meja King Hunt | late quiet moves against the enemy king are still searched |
 | Elton Context History | the order of the quiet moves, learned as log odds from eight small contexts |
 | Elton Lift | leaves a hopeless node when no capture can lift it back to alpha |
 | Elton Singular | extends a hash move that is clearly better than all others |

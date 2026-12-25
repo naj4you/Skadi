@@ -5,7 +5,7 @@ import sys
 import threading
 import time
 
-BENCH_DEPTH_12 = 572334   # with the GNU C++ library (GCC, MinGW); see README.md
+BENCH_DEPTH_12 = 651956   # with the GNU C++ library (GCC, MinGW); see README.md
 
 engine = subprocess.Popen([sys.argv[1]], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
 lines = queue.Queue()
