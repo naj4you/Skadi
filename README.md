@@ -11,10 +11,12 @@ own interface, Blacksheep Chess Studio, is planned for release shortly after Ska
 
 ## Strength
 
-In my own test matches Skadi 1.0 plays at about the level of Stockfish 11: 161 wins, 700 draws and 139 losses in 1,000 games
-at 2 minutes plus 1 second per game, with one thread each and a balanced opening book. Against Turbulence 0.0.8 it scored
-46.9 % in 1,000 games at the same time control. Measured against the CCRL Blitz ratings of these two engines, this is a
-performance of about 3560. It is my own estimate, not an official rating.
+CCRL has tested Skadi 1.0.1 at blitz (2 minutes plus 1 second) and rated it **3559 ±21** after 480 games against 15 engines
+(December 2026).
+
+In my own matches Skadi 1.0 plays at about the level of Stockfish 11: 161 wins, 700 draws and 139 losses in 1,000 games at the
+same time control, with one thread each and a balanced opening book. Skadi 1.1.0 scored +12 Elo against 1.0.1 in 1,000 games with
+a balanced opening book and +27 Elo in 1,000 games with an unbalanced one, at 60 seconds plus 0.6 seconds.
 
 ## Where it comes from
 
